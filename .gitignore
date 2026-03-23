@@ -1,0 +1,12 @@
+# Environment config (contains machine-specific paths)
+toolkit.env
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editor
+*.swp
+*.swo
+*~
+.vscode/
