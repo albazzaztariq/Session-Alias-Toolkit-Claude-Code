@@ -7,6 +7,22 @@ Add-Type -AssemblyName System.Drawing
 
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
+# Fix dark mode title bar contrast on Windows 11
+try {
+    Add-Type -MemberDefinition @"
+[DllImport("dwmapi.dll")]
+public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+"@ -Name "DwmApi" -Namespace "Win32Dark" -ErrorAction SilentlyContinue *>$null
+} catch {}
+
+function Set-DarkTitleBar {
+    param($Form)
+    try {
+        $val = 1
+        [Win32Dark.DwmApi]::DwmSetWindowAttribute($Form.Handle, 20, [ref]$val, 4) | Out-Null
+    } catch {}
+}
+
 $scriptDir = $PSScriptRoot
 $srcBin    = Join-Path $scriptDir "bin"
 
@@ -103,7 +119,7 @@ function Find-ClaudeCLI {
 
 $formWelcome = New-Object System.Windows.Forms.Form
 $formWelcome.Text            = "Session Alias Toolkit - Installer"
-$formWelcome.Size            = [System.Drawing.Size]::new(500, 340)
+$formWelcome.Size            = [System.Drawing.Size]::new(560, 380)
 $formWelcome.StartPosition   = "CenterScreen"
 $formWelcome.FormBorderStyle = "FixedDialog"
 $formWelcome.MaximizeBox     = $false
@@ -127,8 +143,8 @@ $desc.Size     = [System.Drawing.Size]::new(440, 140)
 $desc.Font     = $bodyFont
 $formWelcome.Controls.Add($desc)
 
-$btnInstall = New-Btn "Next" 280 250
-$btnCancel  = New-Btn "Cancel"  400 250 80
+$btnInstall = New-Btn "Next" 310 295
+$btnCancel  = New-Btn "Cancel"  440 295 80
 $btnInstall.Add_Click({ $formWelcome.DialogResult = "OK" })
 $btnCancel.Add_Click({  $formWelcome.DialogResult = "Cancel" })
 $formWelcome.Controls.Add($btnInstall)
@@ -136,6 +152,7 @@ $formWelcome.Controls.Add($btnCancel)
 $formWelcome.AcceptButton = $btnInstall
 $formWelcome.CancelButton = $btnCancel
 
+Set-DarkTitleBar $formWelcome
 if ($formWelcome.ShowDialog() -ne "OK") { exit 0 }
 $formWelcome.Dispose()
 
@@ -145,7 +162,7 @@ $formWelcome.Dispose()
 
 $formMode = New-Object System.Windows.Forms.Form
 $formMode.Text            = "Install Mode"
-$formMode.Size            = [System.Drawing.Size]::new(540, 380)
+$formMode.Size            = [System.Drawing.Size]::new(560, 440)
 $formMode.StartPosition   = "CenterScreen"
 $formMode.FormBorderStyle = "FixedDialog"
 $formMode.MaximizeBox     = $false
@@ -201,8 +218,8 @@ $safeLbl.Font     = $smallFont
 $safeLbl.ForeColor = [System.Drawing.Color]::Gray
 $formMode.Controls.Add($safeLbl)
 
-$btnModeNext   = New-Btn "Next"   330 325
-$btnModeCancel = New-Btn "Cancel" 430 325 80
+$btnModeNext   = New-Btn "Next"   310 365
+$btnModeCancel = New-Btn "Cancel" 440 365 80
 $btnModeNext.Add_Click({   $formMode.DialogResult = "OK" })
 $btnModeCancel.Add_Click({ $formMode.DialogResult = "Cancel" })
 $formMode.Controls.Add($btnModeNext)
@@ -210,6 +227,7 @@ $formMode.Controls.Add($btnModeCancel)
 $formMode.AcceptButton = $btnModeNext
 $formMode.CancelButton = $btnModeCancel
 
+Set-DarkTitleBar $formMode
 if ($formMode.ShowDialog() -ne "OK") { exit 0 }
 $wrapperMode = $rbWrapper.Checked
 $formMode.Dispose()
@@ -230,7 +248,7 @@ if ($wrapperMode) {
 
         $formDetect = New-Object System.Windows.Forms.Form
         $formDetect.Text            = "Detect Claude Code"
-        $formDetect.Size            = [System.Drawing.Size]::new(540, 300)
+        $formDetect.Size            = [System.Drawing.Size]::new(560, 300)
         $formDetect.StartPosition   = "CenterScreen"
         $formDetect.FormBorderStyle = "FixedDialog"
         $formDetect.MaximizeBox     = $false
@@ -273,6 +291,7 @@ if ($wrapperMode) {
         $formDetect.Controls.Add($btnManual)
         $formDetect.CancelButton = $btnManual
 
+        Set-DarkTitleBar $formDetect
         $formDetect.ShowDialog() | Out-Null
 
         if ($formDetect.Tag -eq "yes") {
@@ -287,7 +306,7 @@ if ($wrapperMode) {
     if (-not $selectedType) {
         $formManual = New-Object System.Windows.Forms.Form
         $formManual.Text            = "Specify Claude Code Location"
-        $formManual.Size            = [System.Drawing.Size]::new(540, 360)
+        $formManual.Size            = [System.Drawing.Size]::new(560, 360)
         $formManual.StartPosition   = "CenterScreen"
         $formManual.FormBorderStyle = "FixedDialog"
         $formManual.MaximizeBox     = $false
@@ -359,6 +378,7 @@ if ($wrapperMode) {
         $formManual.Controls.Add($btnContinue)
         $formManual.Controls.Add($btnBack)
 
+        Set-DarkTitleBar $formManual
         if ($formManual.ShowDialog() -ne "OK") { exit 0 }
 
         $selectedPath = $pathTxt.Text
@@ -382,7 +402,7 @@ $defaultDir = Join-Path $env:USERPROFILE "bin"
 
 $formLoc = New-Object System.Windows.Forms.Form
 $formLoc.Text            = "Install Location"
-$formLoc.Size            = [System.Drawing.Size]::new(540, 300)
+$formLoc.Size            = [System.Drawing.Size]::new(560, 340)
 $formLoc.StartPosition   = "CenterScreen"
 $formLoc.FormBorderStyle = "FixedDialog"
 $formLoc.MaximizeBox     = $false
@@ -431,8 +451,8 @@ $noteLbl.Font     = $smallFont
 $noteLbl.ForeColor = [System.Drawing.Color]::Gray
 $formLoc.Controls.Add($noteLbl)
 
-$btnGo   = New-Btn "Install" 330 225
-$btnExit = New-Btn "Cancel"  430 225 80
+$btnGo   = New-Btn "Install" 310 235
+$btnExit = New-Btn "Cancel"  440 235 80
 $btnGo.Add_Click({   $formLoc.DialogResult = "OK" })
 $btnExit.Add_Click({ $formLoc.DialogResult = "Cancel" })
 $formLoc.Controls.Add($btnGo)
@@ -440,6 +460,7 @@ $formLoc.Controls.Add($btnExit)
 $formLoc.AcceptButton = $btnGo
 $formLoc.CancelButton = $btnExit
 
+Set-DarkTitleBar $formLoc
 if ($formLoc.ShowDialog() -ne "OK") { exit 0 }
 
 $installDir = $locTxt.Text
@@ -579,5 +600,6 @@ $btnClose.Add_Click({ $formDone.DialogResult = "OK" })
 $formDone.Controls.Add($btnClose)
 $formDone.AcceptButton = $btnClose
 
+Set-DarkTitleBar $formDone
 $formDone.ShowDialog() | Out-Null
 $formDone.Dispose()

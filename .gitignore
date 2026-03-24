@@ -1,6 +1,26 @@
 # Environment config (contains machine-specific paths)
 toolkit.env
 
+# Build artifacts
+installer-src/build/
+*.o
+*.moc
+moc_predefs.h
+.qmake.stash
+
+# Qt runtime DLLs (shipped in release zip, not in repo)
+*.dll
+generic/
+iconengines/
+imageformats/
+networkinformation/
+platforms/
+styles/
+tls/
+
+# Compiled installer (shipped in release zip)
+install.exe
+
 # Windows
 Thumbs.db
 desktop.ini
