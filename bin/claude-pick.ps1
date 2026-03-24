@@ -330,26 +330,17 @@ foreach ($f in $jsonlFiles) {
 }
 
 if ($needsUpdate.Count -gt 0) {
-    Write-Host " Generating hints..." -ForegroundColor DarkGray -NoNewline
-
-    # Build cross-session word frequency for TF-IDF
-    $wordSessionCount = @{}
-    foreach ($f in $jsonlFiles) {
-        $wordSet = Get-SessionWordSet $f.FullName
-        foreach ($w in $wordSet) {
-            if ($wordSessionCount.ContainsKey($w)) { $wordSessionCount[$w]++ }
-            else { $wordSessionCount[$w] = 1 }
-        }
-    }
+    # Only regenerate hints for sessions that actually need it.
+    # Skip the expensive cross-session IDF scan — use simple TF with cap boost instead.
+    # This keeps picker launch under 1 second even with 30+ sessions.
     $totalSessions = $jsonlFiles.Count
 
     foreach ($f in $needsUpdate) {
-        $keywords = Generate-SessionHints $f.FullName $wordSessionCount $totalSessions
+        $keywords = Generate-SessionHints $f.FullName @{} $totalSessions
         $newEntry = [PSCustomObject]@{ hints = $keywords; generated = (Get-Date).ToString("o") }
         $hintsRaw | Add-Member -NotePropertyName $f.BaseName -NotePropertyValue $newEntry -Force
     }
     $hintsRaw | ConvertTo-Json -Depth 3 | Set-Content $hintsFile -Encoding UTF8
-    Write-Host "`r                        `r" -NoNewline
 }
 
 # Build display map from hints data
